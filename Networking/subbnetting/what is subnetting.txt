@@ -1,0 +1,1055 @@
+# Networking Fundamentals — Chapter 01
+## IPv4 Subnetting Mastery: Introduction, Binary Conversion, CIDR and Calculations
+
+**Learning sources:** Practical Networking — Subnetting Mastery, Video 1; additional binary-conversion tutorials; personal subnetting exercises.
+
+**Level:** Beginner to Intermediate  
+**Purpose:** Networking fundamentals, Cisco Networking Basics, CyberLab V2, network security and CompTIA Security+ preparation.
+
+---
+
+# 1. What Is Subnetting?
+
+**Subnetting is the process of dividing one large IP network into multiple smaller networks called subnets.**
+
+For example, consider:
+
+`10.0.0.0/24`
+
+This network contains 256 IPv4 addresses:
+
+- Starting address: `10.0.0.0`
+- Ending address: `10.0.0.255`
+- Total addresses: 256
+
+We can divide the original network into smaller networks.
+
+### Dividing a /24 into two /25 networks
+
+| Subnet | Address range | Total addresses |
+|---|---|---|
+| 10.0.0.0/25 | 10.0.0.0 – 10.0.0.127 | 128 |
+| 10.0.0.128/25 | 10.0.0.128 – 10.0.0.255 | 128 |
+
+Both subnets together contain the same 256 addresses as the original /24.
+
+### Other possible divisions
+
+| Division | Result | Addresses per subnet |
+|---|---|---|
+| Two equal parts | 2 × /25 | 128 |
+| Four equal parts | 4 × /26 | 64 |
+| Eight equal parts | 8 × /27 | 32 |
+
+Subnet sizes can also be mixed.
+
+For example, one /24 network can be divided into:
+
+- One /25 network: 128 addresses.
+- Two /27 networks: 32 addresses each.
+- One /26 network: 64 addresses.
+
+Total:
+
+128 + 32 + 32 + 64 = 256 addresses.
+
+This is an example of using different subnet sizes within the same original network.
+
+### Why subnetting is useful
+
+Subnetting helps with:
+
+- Organizing devices into logical network groups.
+- Efficient allocation of IP addresses.
+- Network segmentation.
+- Routing between different networks.
+- Applying network access controls.
+- Troubleshooting connectivity.
+- Understanding authorized scanning ranges in security assessments.
+
+**Remember:** Subnetting divides a large IP network into smaller address blocks.
+
+---
+
+# 2. Understanding IPv4 Addresses
+
+An IPv4 address contains **32 binary bits**, divided into four groups of eight bits.
+
+Each group is called an *octet*.
+
+Example:
+
+`192.168.1.54`
+
+The four octets are:
+
+| Octet | Decimal value |
+|---|---|
+| First | 192 |
+| Second | 168 |
+| Third | 1 |
+| Fourth | 54 |
+
+Each octet contains eight binary bits and can represent values from 0 to 255.
+
+Therefore:
+
+4 octets × 8 bits = 32 bits.
+
+### IPv4 address structure
+
+```text
+192       .168       .1         .54
+ |          |         |          |
+8 bits    8 bits    8 bits     8 bits
+
+Total = 32 bits
+```
+
+Computers represent these addresses internally using binary values.
+
+---
+
+# 3. Decimal-to-Binary Conversion
+
+Binary is a base-2 number system containing only:
+
+`0` and `1`
+
+Every position in an 8-bit octet has a fixed value.
+
+### The eight fixed binary positions
+
+| 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+|---|---|---|---|---|---|---|---|
+
+These values come from powers of two:
+
+| Power | Value |
+|---|---|
+| 2⁷ | 128 |
+| 2⁶ | 64 |
+| 2⁵ | 32 |
+| 2⁴ | 16 |
+| 2³ | 8 |
+| 2² | 4 |
+| 2¹ | 2 |
+| 2⁰ | 1 |
+
+**Important:** These position values never change for an 8-bit octet.
+
+What changes is whether each position contains a 1 or a 0.
+
+- `1` means include that position's value.
+- `0` means do not include that value.
+
+## Example A — Convert 54 into binary
+
+First, find which position values add up to 54.
+
+54 = 32 + 16 + 4 + 2
+
+| Position | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| Bit | 0 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |
+
+Therefore:
+
+**54 = `00110110`**
+
+## Example B — Convert 192 into binary
+
+192 = 128 + 64
+
+| Position | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| Bit | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Therefore:
+
+**192 = `11000000`**
+
+## Example C — Convert 168 into binary
+
+168 = 128 + 32 + 8
+
+| Position | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| Bit | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+
+Therefore:
+
+**168 = `10101000`**
+
+## Example D — Convert a complete IPv4 address
+
+Convert:
+
+`192.168.1.54`
+
+| Decimal octet | Binary octet |
+|---|---|
+| 192 | 11000000 |
+| 168 | 10101000 |
+| 1 | 00000001 |
+| 54 | 00110110 |
+
+The complete binary representation is:
+
+```text
+11000000.10101000.00000001.00110110
+```
+
+### Binary-to-decimal conversion
+
+The reverse process involves adding all position values containing a 1.
+
+For example:
+
+`10101100`
+
+Values used:
+
+128 + 32 + 8 + 4 = 172
+
+Therefore:
+
+**10101100 = 172**
+
+---
+
+# 4. What Is CIDR Notation?
+
+CIDR stands for **Classless Inter-Domain Routing**.
+
+CIDR notation describes an IP address or network prefix using a slash followed by a number.
+
+Examples:
+
+- `192.168.1.0/24`
+- `192.168.1.0/25`
+- `10.24.77.218/20`
+- `172.93.186.74/13`
+
+The number after the slash indicates how many of the 32 bits belong to the network prefix.
+
+### Example: /24
+
+A `/24` means:
+
+- 24 network bits.
+- 8 host bits.
+
+### Example: /27
+
+A `/27` means:
+
+- 27 network bits.
+- 5 host bits.
+
+### Example: /13
+
+A `/13` means:
+
+- 13 network bits.
+- 19 host bits.
+
+## Host-bit calculation
+
+**Host bits = 32 − CIDR prefix length**
+
+| CIDR | Network bits | Host bits |
+|---|---|---|
+| /24 | 24 | 8 |
+| /25 | 25 | 7 |
+| /26 | 26 | 6 |
+| /27 | 27 | 5 |
+| /28 | 28 | 4 |
+| /20 | 20 | 12 |
+| /13 | 13 | 19 |
+
+The prefix length helps determine the size of a subnet.
+
+---
+
+# 5. Understanding Network Bits and Host Bits
+
+IPv4 addresses contain two logical parts determined by the subnet mask:
+
+**Network portion:** Identifies the network prefix.
+
+**Host portion:** Identifies an address within that subnet.
+
+Example:
+
+`192.168.1.54/28`
+
+The complete binary address is:
+
+```text
+11000000.10101000.00000001.00110110
+```
+
+A `/28` uses the first 28 bits for the network prefix and leaves the last four bits for the host portion.
+
+```text
+Network portion                   Host
+11000000.10101000.00000001.0011 | 0110
+```
+
+The host portion is:
+
+`0110`
+
+In decimal, this represents:
+
+4 + 2 = 6
+
+Therefore, this address has a host offset of 6 within its /28 subnet.
+
+The network starts at:
+
+`192.168.1.48`
+
+Adding the host offset gives:
+
+48 + 6 = 54
+
+Our original address is therefore:
+
+`192.168.1.54`
+
+### Key concept
+
+The subnet mask identifies the network portion. The remaining bits represent the host portion.
+
+This separation is fundamental to subnetting and routing.
+
+---
+
+# 6. CIDR Notation and Subnet Masks
+
+CIDR and subnet masks represent the same network-prefix information in different formats.
+
+For example:
+
+`/24` = `255.255.255.0`
+
+A subnet mask is also 32 bits long.
+
+Its binary structure contains:
+
+- Consecutive 1s for network bits.
+- Consecutive 0s for host bits.
+
+## Example: /24
+
+```text
+11111111.11111111.11111111.00000000
+```
+
+Decimal subnet mask:
+
+`255.255.255.0`
+
+## Example: /27
+
+A `/27` contains 27 network bits.
+
+```text
+11111111.11111111.11111111.11100000
+```
+
+The final octet has three network bits.
+
+128 + 64 + 32 = 224
+
+Subnet mask:
+
+**255.255.255.224**
+
+## Example: /20
+
+A `/20` contains:
+
+- Eight 1s in the first octet.
+- Eight 1s in the second octet.
+- Four 1s in the third octet.
+- Zero 1s in the fourth octet.
+
+```text
+11111111.11111111.11110000.00000000
+```
+
+Third octet:
+
+128 + 64 + 32 + 16 = 240
+
+Subnet mask:
+
+**255.255.240.0**
+
+## Example: /13
+
+```text
+11111111.11111000.00000000.00000000
+```
+
+Second octet:
+
+128 + 64 + 32 + 16 + 8 = 248
+
+Subnet mask:
+
+**255.248.0.0**
+
+### Common CIDR-to-mask conversions
+
+| CIDR | Subnet mask |
+|---|---|
+| /8 | 255.0.0.0 |
+| /13 | 255.248.0.0 |
+| /16 | 255.255.0.0 |
+| /20 | 255.255.240.0 |
+| /24 | 255.255.255.0 |
+| /25 | 255.255.255.128 |
+| /26 | 255.255.255.192 |
+| /27 | 255.255.255.224 |
+| /28 | 255.255.255.240 |
+| /29 | 255.255.255.248 |
+| /30 | 255.255.255.252 |
+
+**Remember:** A valid subnet mask has consecutive 1s followed by consecutive 0s in binary.
+
+---
+
+# 7. Total Addresses and Usable Hosts
+
+Once the CIDR prefix is known, we can calculate how many addresses belong to the subnet.
+
+First:
+
+**Host bits = 32 − CIDR**
+
+Then:
+
+**Total addresses = 2^(host bits)**
+
+For conventional IPv4 subnets that reserve network and broadcast addresses:
+
+**Usable hosts = 2^(host bits) − 2**
+
+## Example: /27
+
+Host bits:
+
+32 − 27 = 5
+
+Total addresses:
+
+2⁵ = 32
+
+Usable hosts:
+
+32 − 2 = **30**
+
+## Example: /20
+
+Host bits:
+
+32 − 20 = 12
+
+Total addresses:
+
+2¹² = 4,096
+
+Usable hosts:
+
+4,096 − 2 = **4,094**
+
+## Example: /13
+
+Host bits:
+
+32 − 13 = 19
+
+Total addresses:
+
+2¹⁹ = 524,288
+
+Usable hosts:
+
+524,288 − 2 = **524,286**
+
+### Revision table
+
+| CIDR | Total addresses | Conventional usable hosts |
+|---|---|---|
+| /24 | 256 | 254 |
+| /25 | 128 | 126 |
+| /26 | 64 | 62 |
+| /27 | 32 | 30 |
+| /28 | 16 | 14 |
+| /29 | 8 | 6 |
+| /30 | 4 | 2 |
+| /20 | 4,096 | 4,094 |
+| /13 | 524,288 | 524,286 |
+
+**Advanced note:** The subtract-two rule is appropriate for the conventional IPv4 subnetting exercises in this chapter. `/31` point-to-point networks and `/32` host routes are important exceptions.
+
+---
+
+# 8. The Seven Attributes of Subnetting
+
+According to Practical Networking's introductory lesson, every subnetting problem can involve finding one or more of seven important attributes.
+
+## Attribute 1 — Number of IP Addresses
+
+The total number of addresses inside a subnet.
+
+Formula:
+
+**2^(32 − CIDR)**
+
+Example:
+
+`10.0.0.0/27`
+
+Total addresses = 2⁵ = 32.
+
+## Attribute 2 — CIDR or Subnet Mask
+
+Defines the size of the network prefix.
+
+Example:
+
+`/27 = 255.255.255.224`
+
+## Attribute 3 — Network ID
+
+The first address in a subnet, identifying the subnet itself.
+
+Example:
+
+`10.0.0.128/27`
+
+Network ID:
+
+**10.0.0.128**
+
+A network ID is normally written together with its prefix length or mask, because the address alone does not specify the subnet's size.
+
+## Attribute 4 — Broadcast Address
+
+The last address in a conventional IPv4 subnet.
+
+Example:
+
+`10.0.0.128/27`
+
+Broadcast address:
+
+**10.0.0.159**
+
+An IPv4 broadcast address can be used to send traffic toward all hosts on the relevant local broadcast network, subject to the network's configuration and filtering.
+
+## Attribute 5 — First Usable Host Address
+
+Normally the address immediately after the network ID.
+
+Formula:
+
+**First host = Network ID + 1**
+
+Example:
+
+Network ID: `10.0.0.128`
+
+First host: **10.0.0.129**
+
+## Attribute 6 — Last Usable Host Address
+
+Normally the address immediately before the broadcast address.
+
+Formula:
+
+**Last host = Broadcast − 1**
+
+Example:
+
+Broadcast: `10.0.0.159`
+
+Last host: **10.0.0.158**
+
+## Attribute 7 — Next Network
+
+The first address of the following equally sized subnet.
+
+For ordinary contiguous IPv4 subnet blocks:
+
+**Next network = Current broadcast + 1**
+
+Example:
+
+Current subnet:
+
+`10.0.0.128/27`
+
+Broadcast:
+
+`10.0.0.159`
+
+Next network:
+
+**10.0.0.160/27**
+
+---
+
+# 9. Finding the Subnet Block Size
+
+This is one of the fastest methods for manual subnetting.
+
+For an octet containing the subnet boundary:
+
+**Block size = 256 − Subnet-mask octet value**
+
+## Example: /27
+
+Subnet mask:
+
+`255.255.255.224`
+
+The relevant octet is 224.
+
+Block size:
+
+256 − 224 = **32**
+
+So the last-octet subnet boundaries are:
+
+```text
+0
+32
+64
+96
+128
+160
+192
+224
+```
+
+The subnet address ranges are:
+
+| Network start | Broadcast |
+|---|---|
+| .0 | .31 |
+| .32 | .63 |
+| .64 | .95 |
+| .96 | .127 |
+| .128 | .159 |
+| .160 | .191 |
+| .192 | .223 |
+| .224 | .255 |
+
+An address ending in `.173` therefore belongs to the block `.160–.191`.
+
+### Important rule
+
+Find the subnet block containing the given IP address before calculating the remaining attributes.
+
+---
+
+# 10. Full Worked Example — /27
+
+Given:
+
+**172.16.45.173/27**
+
+## Step 1 — Find the subnet mask
+
+`/27 = 255.255.255.224`
+
+## Step 2 — Calculate the block size
+
+256 − 224 = 32.
+
+## Step 3 — Find the correct block
+
+The last octet is 173.
+
+It lies between 160 and 191.
+
+Therefore:
+
+Network = `172.16.45.160`
+
+Broadcast = `172.16.45.191`
+
+## Step 4 — Calculate the host range
+
+First host = `172.16.45.161`
+
+Last host = `172.16.45.190`
+
+## Step 5 — Calculate usable hosts
+
+32 − 27 = 5 host bits.
+
+2⁵ − 2 = 30 usable hosts.
+
+## Step 6 — Find the next subnet
+
+The next network starts after `.191`.
+
+Next network:
+
+`172.16.45.192/27`
+
+### Final answers
+
+| Attribute | Answer |
+|---|---|
+| CIDR | /27 |
+| Subnet mask | 255.255.255.224 |
+| Network ID | 172.16.45.160 |
+| Broadcast | 172.16.45.191 |
+| First host | 172.16.45.161 |
+| Last host | 172.16.45.190 |
+| Total addresses | 32 |
+| Usable hosts | 30 |
+| Next network | 172.16.45.192/27 |
+
+---
+
+# 11. Full Worked Example — /20
+
+Given:
+
+**10.24.77.218/20**
+
+A /20 has its subnet boundary in the third octet.
+
+## Step 1 — Find the subnet mask
+
+`/20 = 255.255.240.0`
+
+## Step 2 — Calculate block size
+
+256 − 240 = 16.
+
+The third octet advances in blocks of 16:
+
+```text
+0, 16, 32, 48, 64, 80, 96...
+```
+
+## Step 3 — Identify the subnet
+
+The third octet is 77.
+
+77 belongs to the 64–79 block.
+
+Network:
+
+`10.24.64.0`
+
+Broadcast:
+
+`10.24.79.255`
+
+Notice that the fourth octet runs from 0 to 255 inside this larger subnet.
+
+## Step 4 — Determine hosts
+
+First host:
+
+`10.24.64.1`
+
+Last host:
+
+`10.24.79.254`
+
+## Step 5 — Determine usable hosts
+
+32 − 20 = 12 host bits.
+
+2¹² − 2 = 4,094.
+
+## Step 6 — Find the next subnet
+
+Next network:
+
+`10.24.80.0/20`
+
+### Final answers
+
+| Attribute | Answer |
+|---|---|
+| Network ID | 10.24.64.0 |
+| Broadcast | 10.24.79.255 |
+| First host | 10.24.64.1 |
+| Last host | 10.24.79.254 |
+| Subnet mask | 255.255.240.0 |
+| Total addresses | 4,096 |
+| Usable hosts | 4,094 |
+| Next network | 10.24.80.0/20 |
+
+---
+
+# 12. Full Worked Example — /13
+
+Given:
+
+**172.93.186.74/13**
+
+This is a more advanced example because the subnet boundary occurs in the second octet.
+
+## Step 1 — Find the mask
+
+`/13 = 255.248.0.0`
+
+## Step 2 — Calculate the block size
+
+256 − 248 = 8.
+
+Second-octet blocks are:
+
+```text
+0–7
+8–15
+16–23
+...
+80–87
+88–95
+96–103
+...
+```
+
+The second octet is 93.
+
+93 belongs to the 88–95 block.
+
+## Step 3 — Calculate the network address
+
+**172.88.0.0**
+
+## Step 4 — Calculate the broadcast address
+
+**172.95.255.255**
+
+## Step 5 — Find usable host addresses
+
+First:
+
+`172.88.0.1`
+
+Last:
+
+`172.95.255.254`
+
+## Step 6 — Calculate usable hosts
+
+32 − 13 = 19.
+
+2¹⁹ = 524,288 total addresses.
+
+524,288 − 2 = **524,286 usable hosts**.
+
+## Step 7 — Next network
+
+`172.96.0.0/13`
+
+### Final answers
+
+| Attribute | Answer |
+|---|---|
+| Network ID | 172.88.0.0 |
+| Broadcast | 172.95.255.255 |
+| First host | 172.88.0.1 |
+| Last host | 172.95.255.254 |
+| Subnet mask | 255.248.0.0 |
+| Total addresses | 524,288 |
+| Usable hosts | 524,286 |
+| Next network | 172.96.0.0/13 |
+
+---
+
+# 13. The Binary Method for Finding Network Addresses
+
+The block-size method is fast, but binary explains *why* it works.
+
+A network address is calculated using a **bitwise AND** operation between the IP address and subnet mask.
+
+AND rules:
+
+| Bit A | Bit B | Result |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
+
+## Example: 192.168.1.54/28
+
+The last IP octet is 54.
+
+Binary:
+
+`00110110`
+
+The last subnet-mask octet is 240.
+
+Binary:
+
+`11110000`
+
+Apply bitwise AND:
+
+```text
+IP:       00110110
+Mask:     11110000
+          --------
+Network:  00110000
+```
+
+`00110000` = 32 + 16 = 48.
+
+Therefore:
+
+**Network address = 192.168.1.48**
+
+To calculate the broadcast address, keep the network bits and change all host bits to 1:
+
+```text
+Network:  00110000
+Host bits:    1111
+          --------
+Broadcast:00111111
+```
+
+`00111111` = 63.
+
+Therefore:
+
+**Broadcast address = 192.168.1.63**
+
+This connects binary conversion directly to subnetting.
+
+---
+
+# 14. Why the Calculations Matter in Cybersecurity
+
+Although subnetting tools can calculate addresses automatically, understanding the underlying calculations is useful in real networking and security tasks.
+
+### Network reconnaissance
+
+When given an authorized network range, subnetting helps identify which addresses fall inside the stated block.
+
+### Network segmentation
+
+Organizations use subnets to logically separate departments, servers, endpoints and other groups of devices.
+
+Actual security isolation also depends on routers, firewalls, VLANs and configured access policies.
+
+### Firewall rules
+
+Security policies frequently reference CIDR ranges such as:
+
+`192.168.10.0/24`
+
+Understanding the prefix helps determine which source or destination addresses a rule covers.
+
+### Troubleshooting
+
+Subnetting helps determine whether two devices consider one another local or whether routing is required.
+
+### Security monitoring
+
+IDS, firewall and SIEM events often contain source and destination addresses. Network-prefix knowledge helps analysts understand their relationship.
+
+### Authorized penetration testing
+
+Subnetting helps interpret authorized testing ranges and avoid accidentally assessing addresses outside the intended scope.
+
+---
+
+# 15. Quick Revision Cheat Sheet
+
+| What to find | Method |
+|---|---|
+| Host bits | 32 − CIDR |
+| Total addresses | 2^(host bits) |
+| Conventional usable hosts | Total − 2 |
+| Subnet mask | CIDR network bits become consecutive 1s |
+| Block size | 256 − relevant mask octet |
+| Network ID | First address in the block containing the IP |
+| Broadcast | Last address in the block |
+| First host | Network ID + 1 |
+| Last host | Broadcast − 1 |
+| Next network | Broadcast + 1 |
+
+### Binary position values
+
+`128 64 32 16 8 4 2 1`
+
+### Binary octet limits
+
+- Smallest value: `00000000` = 0
+- Largest value: `11111111` = 255
+
+### CIDR reminders
+
+- `/24` → 8 host bits.
+- `/25` → 7 host bits.
+- `/26` → 6 host bits.
+- `/27` → 5 host bits.
+- `/28` → 4 host bits.
+
+### The most important rules
+
+1. Find the subnet mask.
+2. Find the subnet block containing the given IP.
+3. Calculate the network and broadcast addresses.
+4. Calculate the usable range.
+5. Count the host bits and total addresses.
+6. Identify the next network when required.
+
+---
+
+# 16. Revision Questions
+
+Answer these without looking at the notes:
+
+1. What is subnetting?
+2. How many bits are in an IPv4 address?
+3. What is an octet?
+4. What are the eight binary position values?
+5. How do you convert 172 into binary?
+6. What does `/27` represent?
+7. How many host bits exist in a `/20`?
+8. What is the subnet mask for `/25`?
+9. What is the difference between network ID and broadcast address?
+10. Why do we normally subtract two when calculating usable IPv4 hosts?
+11. How do you identify the first usable host?
+12. How do you find the next network?
+13. Why does subnetting help with routing?
+14. How does binary AND produce a network address?
+15. Why is subnetting useful in network security?
+
+---
+
+# 17. Final Summary
+
+In this chapter, I learned that subnetting divides a larger IPv4 network into smaller networks.
+
+I learned how IPv4 addresses are represented using 32 bits, how the eight binary position values work, and how to convert decimal IP addresses into binary.
+
+I also learned that CIDR notation identifies the number of network-prefix bits, while the remaining bits form the host portion.
+
+Using CIDR notation and subnet masks, I can calculate network IDs, broadcast addresses, usable host ranges, total address counts, usable hosts and next network addresses.
+
+I practiced subnetting with /27, /20 and /13 networks, including cases where the subnet boundary appears in different octets.
+
+**Main learning outcome:** I can calculate and explain the main attributes of a conventional IPv4 subnet, understand how binary and CIDR determine subnet boundaries, and relate these skills to network routing, troubleshooting and security.
+
+**Next lesson:** Continue Practical Networking's Subnetting Mastery series and then study Cisco Networking Basics to connect IP addressing with routing, switching and real network communication.
