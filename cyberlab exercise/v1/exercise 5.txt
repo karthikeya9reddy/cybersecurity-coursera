@@ -1,0 +1,1403 @@
+# CyberLab V1 — Exercise 05
+## Network Intrusion Detection, Custom Rules & Alert Analysis Using Suricata
+
+**Project:** Personal Cybersecurity Home Lab  
+**Exercise:** 05 — Network Intrusion Detection System (NIDS)  
+**Completion Date:** December 8, 2026  
+**Status:** Completed ✅  
+**Difficulty:** Beginner to Intermediate  
+**Focus:** Intrusion Detection, Signature-Based Analysis, Network Monitoring, HTTP and ICMP Detection, Alert Investigation, Linux Troubleshooting
+
+---
+
+# 1. Executive Summary
+
+In this exercise, I deployed and configured Suricata, a network intrusion detection engine, inside my virtualized cybersecurity home lab.
+
+The main objective was to move beyond manually capturing and examining network packets in Wireshark and begin using an automated security detection tool.
+
+I configured Suricata on an Ubuntu virtual machine and generated controlled network traffic from a separate Parrot OS virtual machine.
+
+I created two custom detection rules:
+
+1. An ICMP rule designed to detect Echo Requests.
+2. An HTTP rule designed to detect GET requests.
+
+Both rules were successfully validated, deployed, and tested.
+
+I confirmed that Suricata generated alerts when matching packets were observed and that a POST request did not trigger the GET-specific rule.
+
+The exercise also involved troubleshooting several real configuration issues, including incorrect file paths, Linux environment variables, missing rule matches, and differences between configuration validation and live engine operation.
+
+## Major accomplishments
+
+- Installed Suricata on Ubuntu.
+- Understood the difference between IDS and IPS.
+- Learned how sensor placement affects traffic visibility.
+- Created custom Suricata detection rules.
+- Validated rule syntax and rule loading.
+- Monitored live network traffic.
+- Generated ICMP detection alerts.
+- Generated HTTP GET detection alerts.
+- Verified that POST requests did not match the GET rule.
+- Examined Suricata's operational and security logs.
+- Investigated structured JSON security events.
+- Troubleshot Linux paths and Suricata configurations.
+- Understood the foundations of signature-based network monitoring and alert triage.
+
+**Final outcome: Both custom detection rules worked successfully in the controlled lab.**
+
+---
+
+# 2. Lab Environment
+
+## Hardware and virtualization
+
+| Component | Configuration |
+|---|---|
+| Host operating system | Windows 11 Pro |
+| Processor | Intel Core i3-3220 |
+| Host RAM | 8 GB DDR3 |
+| Virtualization platform | Oracle VirtualBox |
+| Monitoring machine | Ubuntu Linux |
+| Traffic-generating machine | Parrot Security OS |
+| Detection software | Suricata |
+| Network analysis tool | Wireshark, from previous exercises |
+
+## Lab architecture
+
+```text
+             Windows 11 Host
+                    |
+               VirtualBox
+                    |
+             Host-only Network
+                    |
+           +--------+--------+
+           |                 |
+           v                 v
+       Parrot OS           Ubuntu
+    Traffic Generator    Monitored Server
+           |                 |
+           |             Suricata IDS
+           |                 |
+           +--- ICMP/HTTP ---+
+                             |
+                             v
+                       Detection Rules
+                             |
+                             v
+                         IDS Alerts
+                             |
+                             v
+                      fast.log / eve.json
+```
+
+## Machine roles
+
+**Parrot OS**
+
+Used to generate controlled network traffic, including ICMP Echo Requests and HTTP requests.
+
+**Ubuntu**
+
+Hosted Suricata, monitored incoming traffic, ran a temporary Python HTTP server, and stored the generated security logs.
+
+## Network interfaces
+
+| Interface | Purpose |
+|---|---|
+| `enp0s3` | NAT internet connectivity |
+| `enp0s8` | VirtualBox Host-only communication |
+| `lo` | Loopback |
+
+Suricata monitored Ubuntu's `enp0s8` interface.
+
+## IP addresses observed
+
+| Machine | Host-only IP |
+|---|---|
+| Parrot OS | `192.168.56.192` |
+| Ubuntu | `192.168.56.101` |
+
+These addresses were observed during the ICMP alert investigation. They can change if the virtual network configuration changes.
+
+---
+
+# 3. Understanding Intrusion Detection Systems
+
+## What is an IDS?
+
+IDS stands for **Intrusion Detection System**.
+
+An IDS monitors activity and generates alerts when it recognizes conditions associated with configured detection rules or other detection mechanisms.
+
+Network intrusion detection systems focus on observing network traffic.
+
+An IDS can help security analysts identify suspicious activity, investigate security events, and monitor network behavior.
+
+However, generating an alert is not the same as proving that an attack occurred.
+
+## What is an IPS?
+
+IPS stands for **Intrusion Prevention System**.
+
+An IPS can be configured to block or reject certain traffic, in addition to detecting it.
+
+## IDS vs IPS
+
+| IDS | IPS |
+|---|---|
+| Intrusion Detection System | Intrusion Prevention System |
+| Monitors activity | Monitors and can block activity |
+| Generates alerts | Can enforce prevention actions |
+| Commonly operates passively | Requires appropriate inline deployment to block traffic |
+| Supports security investigation | Supports active traffic protection |
+
+Suricata supports both detection and prevention deployments.
+
+**For this exercise, Suricata was used in IDS mode.**
+
+The objective was to observe and generate alerts without deliberately blocking the lab traffic.
+
+---
+
+# 4. Understanding Suricata
+
+Suricata is an open-source network security engine used for intrusion detection, intrusion prevention, and network security monitoring.
+
+Its capabilities include:
+
+- Inspecting network packets.
+- Recognizing application protocols.
+- Evaluating traffic against detection rules.
+- Generating security alerts.
+- Recording structured network events.
+- Supporting investigation and monitoring workflows.
+
+## How Suricata works in our lab
+
+```text
+Network packet arrives
+          |
+          v
+Suricata captures packet
+          |
+          v
+Protocol inspection
+          |
+          v
+Apply enabled detection rules
+          |
+          v
+Does a rule match?
+     /           \
+   YES            NO
+    |              |
+    v              v
+Generate alert   No alert from
+                 that rule
+    |
+    v
+Write event to log
+```
+
+A matching rule creates an alert. A nonmatching packet does not trigger that particular rule.
+
+This distinction became especially important during the GET-versus-POST experiment.
+
+---
+
+# 5. Experiment A — Installing Suricata
+
+## Objective
+
+Install the intrusion detection engine on Ubuntu.
+
+## Commands
+
+```bash
+sudo apt update
+sudo apt install suricata
+```
+
+After installation:
+
+```bash
+suricata --version
+```
+
+## Command explanation
+
+| Command | Purpose |
+|---|---|
+| `sudo apt update` | Refresh package information |
+| `sudo apt install suricata` | Install Suricata |
+| `suricata --version` | Display the installed version |
+
+## Actual result
+
+Suricata was installed successfully.
+
+The installation provided the software necessary for custom detection rules and network monitoring.
+
+**The exact installed version was not independently recorded in the confirmed lab observations.**
+
+---
+
+# 6. Understanding IDS Sensor Placement
+
+One important question raised during the exercise was:
+
+**Why install Suricata on Ubuntu when Parrot is our security-testing machine?**
+
+## Explanation
+
+Installing Suricata on Parrot would allow us to inspect traffic entering and leaving Parrot.
+
+However, that would not necessarily reveal traffic exchanged directly between other machines.
+
+For example, if a third machine communicated directly with Ubuntu, Parrot would not normally receive those packets simply because it belonged to the same Host-only network.
+
+## Our architecture decision
+
+We installed Suricata on Ubuntu because Ubuntu was the machine receiving our test traffic.
+
+This provided:
+
+- Direct visibility into Ubuntu's monitored interface.
+- Clear separation between the traffic generator and monitored server.
+- A straightforward network configuration.
+- Lower complexity for the available hardware.
+
+## Real-world application
+
+Organizations can deploy intrusion detection sensors on servers, network gateways, or dedicated monitoring systems.
+
+Dedicated network sensors often receive traffic through a network TAP, mirrored switch port, or another traffic-forwarding mechanism.
+
+**Key lesson:** An IDS can only inspect traffic that is made visible to its monitoring interface or input source.
+
+---
+
+# 7. Experiment B — Preparing a Clean Lab Directory
+
+The original Suricata setup encountered configuration and path issues.
+
+To simplify the experiment, I restarted with a dedicated directory.
+
+## Final directory structure
+
+```text
+~/ids-labs/
+    |
+    +--- ping.rules
+    |
+    +--- logs/
+           |
+           +--- fast.log
+           +--- eve.json
+           +--- stats.log
+           +--- suricata.log
+```
+
+The final folder name was:
+
+`ids-labs`
+
+Earlier commands referred to `ids-lab`, which caused confusion.
+
+## Commands
+
+```bash
+mkdir -p ~/ids-labs/logs
+cd ~/ids-labs
+```
+
+The first command creates the necessary folder structure.
+
+The second changes the working directory.
+
+## Why this mattered
+
+Suricata needs valid paths to its rule files and output directories.
+
+Even if Suricata itself is installed correctly, an incorrect path can prevent it from loading the intended rules or writing logs.
+
+**Result:** Established a functioning directory structure for the lab.
+
+---
+
+# 8. Experiment C — Creating the ICMP Detection Rule
+
+## Objective
+
+Create a signature that detects ICMP Echo Requests.
+
+These are the same packets previously investigated in CyberLab Exercise 03.
+
+## Rule file
+
+```bash
+nano ~/ids-labs/ping.rules
+```
+
+## Custom detection rule
+
+```text
+alert icmp any any -> any any (msg:"CyberLab Ping Alert"; itype:8; sid:1000001; rev:1;)
+```
+
+## Rule explanation
+
+| Component | Meaning |
+|---|---|
+| `alert` | Generate an alert when conditions match |
+| `icmp` | Inspect ICMP packets |
+| `any any` | Source address and generic rule-header port field |
+| `->` | Direction of the rule |
+| `any any` | Destination address and generic rule-header port field |
+| `msg` | Alert message |
+| `itype:8` | Match ICMPv4 Echo Request |
+| `sid:1000001` | Signature identifier |
+| `rev:1` | Rule revision |
+
+For ICMP, the port fields in the generic rule header are not actual TCP or UDP service ports.
+
+## Why ICMP Type 8?
+
+In Exercise 03, I learned:
+
+| ICMP Type | Meaning |
+|---|---|
+| 8 | Echo Request |
+| 0 | Echo Reply |
+
+The rule was therefore designed to detect Echo Requests, not Echo Replies.
+
+## Security consideration
+
+An ICMP Echo Request is not automatically malicious.
+
+This was a simple training rule used to demonstrate how Suricata matches packets and generates alerts.
+
+---
+
+# 9. Experiment D — Validating the ICMP Rule
+
+Before beginning live monitoring, I tested the rule configuration.
+
+## Validation command
+
+```bash
+sudo suricata -T -c /etc/suricata/suricata.yaml -S "$HOME/ids-labs/ping.rules" --init-errors-fatal
+```
+
+## Important options
+
+| Option | Purpose |
+|---|---|
+| `-T` | Test Suricata's configuration |
+| `-c` | Specify the configuration file |
+| `-S` | Load the specified custom signature file |
+| `--init-errors-fatal` | Treat initialization errors as fatal |
+
+## Actual result
+
+Suricata successfully recognized and loaded **one detection rule** during validation.
+
+This established that the custom ICMP signature could be parsed and accepted.
+
+## Key lesson
+
+A configuration validation test is different from live monitoring.
+
+A valid rule file still needs to be loaded by the actual monitoring process.
+
+---
+
+# 10. Experiment E — Starting Live Network Monitoring
+
+## Objective
+
+Start Suricata on Ubuntu and inspect packets arriving through its Host-only interface.
+
+## Final monitoring configuration
+
+The monitoring command used the following configuration elements:
+
+```text
+Configuration: /etc/suricata/suricata.yaml
+Interface:     enp0s8
+Rules:         ~/ids-labs/ping.rules
+Logs:          ~/ids-labs/logs
+```
+
+## Reproducible command
+
+```bash
+sudo suricata -c /etc/suricata/suricata.yaml -i enp0s8 -S "$HOME/ids-labs/ping.rules" -l "$HOME/ids-labs/logs" --init-errors-fatal
+```
+
+## Actual observation
+
+Suricata reported:
+
+```text
+Engine started
+```
+
+After configuration troubleshooting, the custom rule was also confirmed loaded.
+
+## What this meant
+
+Suricata was now actively monitoring the specified network interface and evaluating captured traffic against the custom detection signature.
+
+**Result:** Live monitoring started successfully.
+
+---
+
+# 11. Experiment F — Generating the First ICMP Alert
+
+## Objective
+
+Trigger the custom ICMP rule using controlled traffic from Parrot OS.
+
+## Command executed on Parrot
+
+```bash
+ping -c 4 192.168.56.101
+```
+
+This transmitted four ICMP Echo Requests toward Ubuntu.
+
+## Expected detection sequence
+
+```text
+Parrot OS
+192.168.56.192
+      |
+      | ICMP Echo Request
+      | Type 8
+      v
+Ubuntu
+192.168.56.101
+      |
+      v
+Suricata
+      |
+      v
+Rule SID 1000001 matches
+      |
+      v
+CyberLab Ping Alert
+```
+
+## Actual result
+
+The custom ICMP alert appeared in Suricata's log.
+
+The alert message was:
+
+`CyberLab Ping Alert`
+
+## What this demonstrated
+
+Suricata successfully:
+
+1. Observed traffic on the monitored interface.
+2. Identified an ICMP Echo Request.
+3. Matched the packet against the custom rule.
+4. Generated a security event.
+5. Recorded the alert in the log file.
+
+**Result: First custom IDS alert generated successfully.**
+
+---
+
+# 12. Experiment G — Investigating the ICMP Alert
+
+After successfully generating the alert, I inspected its recorded information.
+
+## Command
+
+```bash
+sudo tail -n 15 ~/ids-labs/logs/fast.log
+```
+
+## Actual alert findings
+
+| Field | Observed value |
+|---|---|
+| Source IP | `192.168.56.192` |
+| Destination IP | `192.168.56.101` |
+| Signature ID | `1000001` |
+| Alert message | CyberLab Ping Alert |
+| Detected activity | ICMP Echo Request |
+
+## Interpretation
+
+The source address corresponded to the expected Parrot OS traffic generator.
+
+The destination was Ubuntu, where Suricata was monitoring the network interface.
+
+The signature ID identified the custom rule responsible for the alert.
+
+## Was this an intrusion?
+
+No actual intrusion was demonstrated.
+
+The event was deliberately generated through an authorized ping test.
+
+The alert proved that the rule detected the specified activity.
+
+**Key lesson:** An IDS alert is evidence of a detection condition being met, not automatic proof of malicious behavior.
+
+---
+
+# 13. Understanding Suricata Log Files
+
+During troubleshooting, I inspected the files created inside Suricata's logging directory.
+
+## Log files
+
+| File | Purpose |
+|---|---|
+| `fast.log` | Human-readable alert records |
+| `eve.json` | Structured JSON events and security alerts |
+| `suricata.log` | Engine initialization, warnings and operational messages |
+| `stats.log` | Engine statistics and performance information |
+
+## Why different logs exist
+
+Security analysts need different kinds of information.
+
+`fast.log` is convenient when checking whether an alert appeared.
+
+`eve.json` can provide structured event data for automated analysis.
+
+`suricata.log` is particularly useful when Suricata fails to start or load rules correctly.
+
+`stats.log` can help investigate detection-engine activity and performance.
+
+## Useful commands
+
+```bash
+sudo tail -n 20 ~/ids-labs/logs/suricata.log
+```
+
+Displays recent operational information.
+
+```bash
+sudo tail -n 15 ~/ids-labs/logs/fast.log
+```
+
+Displays recent alerts.
+
+```bash
+ls -lh ~/ids-labs/logs/
+```
+
+Lists files in the logging directory.
+
+---
+
+# 14. Experiment H — Creating an HTTP Detection Rule
+
+After ICMP detection worked, I added a second custom rule.
+
+This connected the new Suricata exercise with the HTTP concepts learned in Exercises 01 and 04.
+
+## Objective
+
+Detect HTTP GET requests sent to Ubuntu's web server.
+
+## Rule
+
+```text
+alert http any any -> any any (msg:"CyberLab HTTP GET Alert"; flow:established,to_server; http.method; content:"GET"; sid:1000002; rev:1;)
+```
+
+## Rule explanation
+
+| Component | Purpose |
+|---|---|
+| `alert` | Generate a matching alert |
+| `http` | Inspect recognized HTTP traffic |
+| `flow:established,to_server` | Match established client-to-server traffic |
+| `http.method` | Inspect the HTTP request method |
+| `content:"GET"` | Match the GET method |
+| `sid:1000002` | Unique signature ID |
+| `rev:1` | Rule revision |
+
+## Why use http.method?
+
+Suricata can inspect HTTP as an application protocol.
+
+Instead of examining only raw TCP packets, the rule looks at the parsed HTTP request method.
+
+This is application-layer detection.
+
+## Why GET?
+
+GET is a common HTTP method used to retrieve resources.
+
+The rule was intentionally narrow to demonstrate how Suricata differentiates matching traffic from nonmatching traffic.
+
+---
+
+# 15. Experiment I — Loading Two Detection Rules
+
+After creating the second rule, the file contained:
+
+```text
+alert icmp any any -> any any (msg:"CyberLab Ping Alert"; itype:8; sid:1000001; rev:1;)
+
+alert http any any -> any any (msg:"CyberLab HTTP GET Alert"; flow:established,to_server; http.method; content:"GET"; sid:1000002; rev:1;)
+```
+
+## Signatures
+
+| SID | Purpose |
+|---|---|
+| 1000001 | Detect ICMP Echo Requests |
+| 1000002 | Detect HTTP GET requests |
+
+## Challenges encountered
+
+At first, Suricata reported that no rule files matched the configured pattern.
+
+This occurred during commands that contained incorrect paths or variable references.
+
+After correcting the paths, configuration validation succeeded.
+
+The live engine was then restarted with the correct file path.
+
+## Actual final result
+
+Suricata reported:
+
+```text
+2 rules successfully loaded
+```
+
+Both detection signatures were now available to the live monitoring engine.
+
+**Result: Two custom rules successfully deployed.**
+
+---
+
+# 16. Experiment J — Detecting HTTP GET Traffic
+
+## Objective
+
+Generate an HTTP GET request and verify that Suricata detects it.
+
+## Step 1 — Start an HTTP server on Ubuntu
+
+```bash
+python3 -m http.server 8000 --bind 0.0.0.0
+```
+
+This launched Python's built-in HTTP server on TCP port 8000.
+
+## Step 2 — Run Suricata
+
+The IDS was started on Ubuntu's `enp0s8` interface using the two custom rules.
+
+## Step 3 — Generate the request from Parrot
+
+```bash
+curl http://192.168.56.101:8000/
+```
+
+By default, this curl request uses HTTP GET.
+
+## Step 4 — Search the alerts
+
+On Ubuntu:
+
+```bash
+sudo grep 'CyberLab HTTP GET Alert' ~/ids-labs/logs/fast.log
+```
+
+## Actual result
+
+The HTTP GET alert appeared successfully.
+
+Suricata recognized the HTTP request and matched SID `1000002`.
+
+### Detection sequence
+
+```text
+Parrot
+   |
+   | HTTP GET /
+   v
+Ubuntu HTTP Server
+   |
+   v
+Suricata
+   |
+   | Rule checks http.method
+   |
+   | Method = GET
+   v
+Signature match
+   |
+   v
+CyberLab HTTP GET Alert
+```
+
+**Result: HTTP GET detection successful.**
+
+---
+
+# 17. Experiment K — Testing GET vs POST Detection
+
+This was an important experiment because it tested not only whether an alert appeared, but whether the rule could exclude nonmatching traffic.
+
+## Objective
+
+Verify that the HTTP GET rule does not generate an alert for POST requests.
+
+## First test — GET
+
+When the client sent a GET request, the rule matched.
+
+Result:
+
+**HTTP GET Alert generated.**
+
+## Second test — POST
+
+On Parrot:
+
+```bash
+curl -X POST http://192.168.56.101:8000/
+```
+
+This sent an HTTP POST request.
+
+## Checking alert counts
+
+Before the POST request:
+
+```bash
+sudo grep -c 'CyberLab HTTP GET Alert' ~/ids-labs/logs/fast.log
+```
+
+After the POST request, the same command was repeated.
+
+## Actual result
+
+The count of HTTP GET alerts did not increase after the POST request.
+
+### Comparison
+
+| Request | Rule match | Result |
+|---|---|---|
+| GET | Yes | Alert generated |
+| POST | No | No new GET alert |
+
+## What this proved
+
+The rule was evaluating the HTTP method as intended.
+
+It detected traffic that matched the specified condition while excluding traffic that did not.
+
+## Important security lesson
+
+This demonstrates **signature specificity**.
+
+It does not mean GET traffic is malicious or POST traffic is safe.
+
+A real security detection rule should be based on meaningful suspicious behavior rather than merely treating every ordinary HTTP request as an attack.
+
+---
+
+# 18. Understanding Application-Layer Detection
+
+This experiment connected multiple cybersecurity concepts.
+
+## ICMP detection
+
+The first signature detected a specific ICMP message type.
+
+```text
+ICMP Type 8
+     |
+     v
+Suricata rule
+     |
+     v
+ICMP alert
+```
+
+## HTTP detection
+
+The second signature inspected an HTTP application-layer field.
+
+```text
+TCP connection
+     |
+     v
+HTTP request
+     |
+     v
+Method = GET
+     |
+     v
+Suricata rule
+     |
+     v
+HTTP alert
+```
+
+## Comparison
+
+| ICMP rule | HTTP rule |
+|---|---|
+| Inspects ICMP message type | Inspects HTTP request method |
+| Matches Type 8 | Matches GET |
+| SID 1000001 | SID 1000002 |
+| Tests network diagnostic traffic | Tests application protocol traffic |
+
+**Key lesson:** Suricata can detect patterns in different protocols, not just raw packet header information.
+
+---
+
+# 19. Experiment L — Investigating Structured JSON Alerts
+
+After inspecting the human-readable alerts, I examined Suricata's JSON logging.
+
+## What is eve.json?
+
+`eve.json` contains structured event records, including alerts when the relevant EVE output types are enabled.
+
+JSON is useful because it can be processed automatically by other tools.
+
+## Command used
+
+```bash
+sudo grep 'CyberLab HTTP GET Alert' ~/ids-labs/logs/eve.json | tail -n 1 | python3 -m json.tool
+```
+
+## Command explanation
+
+| Component | Purpose |
+|---|---|
+| `grep` | Find matching event text |
+| `tail -n 1` | Select the latest matching line |
+| `python3 -m json.tool` | Format JSON for readability |
+| `\|` | Pass command output into the next command |
+
+## Important JSON fields
+
+| Field | Meaning |
+|---|---|
+| `timestamp` | Time of the recorded event |
+| `event_type` | Event category |
+| `src_ip` | Source IP address |
+| `dest_ip` | Destination IP address |
+| `proto` | Transport protocol |
+| `alert.signature_id` | Signature identifier |
+| `alert.signature` | Human-readable alert description |
+| `http` | HTTP metadata, when included |
+
+## Actual result
+
+The JSON investigation step was carried out and acknowledged as successful.
+
+However, the exact JSON field values were not provided in the recorded conversation, so no specific timestamp, HTTP hostname or JSON metadata values are claimed here.
+
+## Why JSON matters for SOC work
+
+Structured logs can be searched, filtered, correlated and analyzed at scale.
+
+Security monitoring platforms frequently process structured events as part of alert investigation workflows.
+
+**This exercise provided an introduction to those concepts without deploying a complete SIEM system.**
+
+---
+
+# 20. Troubleshooting Investigation — Missing Detection Alerts
+
+Suricata did not work perfectly during the first configuration attempt.
+
+The engine sometimes started successfully but did not generate the expected alerts.
+
+## Initial warning
+
+```text
+1 rule files specified, but no rules were loaded!
+```
+
+Another message indicated:
+
+```text
+0 signatures processed
+```
+
+## Meaning
+
+Suricata had started, but the intended detection signatures were not active.
+
+Without the required rule, it could not produce the custom alert.
+
+## Lesson
+
+**Engine started does not necessarily mean the detection configuration is correct.**
+
+It is important to verify:
+
+- Rule-file location.
+- Rule syntax.
+- Number of loaded signatures.
+- Capture interface.
+- Alert output configuration.
+
+---
+
+# 21. Troubleshooting Investigation — Linux File Paths
+
+Several attempts failed because of incorrect paths.
+
+## Problem A — Different directory names
+
+The working folder was:
+
+`ids-labs`
+
+Some commands used:
+
+`ids-lab`
+
+The names differ by one character.
+
+That difference was enough to cause a file lookup failure.
+
+## Problem B — HOME variable
+
+Correct:
+
+```bash
+echo "$HOME"
+```
+
+Incorrect variable reference:
+
+```bash
+echo "$home"
+```
+
+Linux shell variables are case-sensitive.
+
+`$HOME` refers to the user's home directory.
+
+## Problem C — PWD variable
+
+Correct:
+
+```bash
+echo "$PWD"
+```
+
+`$PWD` expands to the current working directory.
+
+It does not always point to the same location.
+
+For example:
+
+```bash
+cd
+```
+
+Returns the shell to the home directory.
+
+Therefore, a relative expression such as:
+
+```bash
+"$PWD/ping.rules"
+```
+
+will refer to a different file location depending on the current directory.
+
+## Problem D — Missing dollar sign
+
+Incorrect:
+
+```text
+HOME/ids-labs/ping.rules
+```
+
+Correct:
+
+```text
+$HOME/ids-labs/ping.rules
+```
+
+Without `$`, `HOME` is interpreted as literal text rather than expanded as a variable.
+
+## Problem E — Typing errors in file paths
+
+A question mark or another incorrect character in a path can prevent Suricata from finding the rule file.
+
+## Final solution
+
+Using verified absolute paths or correctly quoted `$HOME` paths resolved the rule-loading issue.
+
+### Most important Linux lesson
+
+**A single incorrect character in a command can prevent an otherwise valid application from working.**
+
+Instead of reinstalling software, inspect the error and verify the exact path being used.
+
+---
+
+# 22. Troubleshooting Investigation — Validation vs Deployment
+
+Another important challenge involved the difference between testing the configuration and running Suricata.
+
+## Configuration test
+
+```bash
+sudo suricata -T -c /etc/suricata/suricata.yaml -S "$HOME/ids-labs/ping.rules"
+```
+
+This checks whether Suricata can load the configuration and rules.
+
+## Live monitoring
+
+```bash
+sudo suricata -c /etc/suricata/suricata.yaml -i enp0s8 -S "$HOME/ids-labs/ping.rules" -l "$HOME/ids-labs/logs"
+```
+
+This starts actual packet monitoring.
+
+## Why this mattered
+
+Initially, the two-rule configuration passed validation, but one live session still reported only one loaded signature.
+
+The live process was using an older or incorrect rule-loading configuration.
+
+Once the correct paths were used and the engine restarted, the live logs confirmed:
+
+```text
+2 rules successfully loaded
+```
+
+## Key lesson
+
+A configuration file can be correct without having been deployed into the running detection engine.
+
+Security engineers must verify both configuration validity and active runtime behavior.
+
+---
+
+# 23. Understanding Security Alerts and Triage
+
+A security alert is a recorded detection event.
+
+An alert may contain:
+
+- Timestamp.
+- Source address.
+- Destination address.
+- Protocol.
+- Rule identifier.
+- Alert signature.
+- Severity or priority information.
+- Additional protocol metadata.
+
+## What is alert triage?
+
+Alert triage is the initial process of reviewing an alert to determine its relevance, context and potential security impact.
+
+## Example: Our ICMP alert
+
+**Detection:** CyberLab Ping Alert  
+**Source:** Parrot OS  
+**Destination:** Ubuntu  
+**Rule:** SID 1000001
+
+### Analyst interpretation
+
+The source and destination belonged to the controlled home lab.
+
+The traffic was intentionally generated using the ping command.
+
+The alert therefore represented expected test activity rather than evidence of an actual attack.
+
+## Important lesson
+
+A detection rule may correctly match harmless traffic.
+
+This creates the possibility of **false positives** when ordinary events are incorrectly treated as security threats.
+
+Similarly, attacks may be missed if detection rules do not cover the relevant activity, creating **false negatives**.
+
+Detection engineering involves balancing coverage, specificity and the amount of investigation required.
+
+---
+
+# 24. Why Our Two Rules Are Training Rules
+
+Our custom rules detect:
+
+- ICMP Echo Requests.
+- HTTP GET requests.
+
+These actions occur routinely during legitimate network operations.
+
+The rules were deliberately chosen because they were simple, understandable and easy to test.
+
+They demonstrate:
+
+1. Packet inspection.
+2. Protocol recognition.
+3. Signature matching.
+4. Alert generation.
+5. Log investigation.
+6. Rule specificity.
+
+They do not provide comprehensive intrusion detection or prove that the monitored host is secure.
+
+Real-world Suricata deployments require appropriate rule sets, tuning, maintenance and investigation procedures.
+
+---
+
+# 25. Essential Command Reference
+
+The commands below are the most useful ones to retain from Exercise 05.
+
+| Command | Purpose |
+|---|---|
+| `sudo apt install suricata` | Install Suricata |
+| `suricata --version` | Check installed version |
+| `nano ping.rules` | Edit a custom rule file |
+| `cat ping.rules` | Display rule contents |
+| `suricata -T` | Validate configuration |
+| `suricata -i enp0s8` | Monitor the selected interface, with other required options |
+| `ping -c 4 IP` | Generate ICMP traffic |
+| `curl http://IP:8000/` | Generate an HTTP GET |
+| `curl -X POST URL` | Generate an HTTP POST |
+| `tail -n 15 fast.log` | View recent alerts |
+| `grep 'text' file` | Search a log |
+| `python3 -m json.tool` | Format JSON data |
+
+Some commands are shown in shortened form for revision. Starting Suricata requires the complete configuration and correct paths.
+
+## Important options
+
+| Option | Meaning |
+|---|---|
+| `-T` | Configuration test mode |
+| `-c` | Configuration file |
+| `-S` | Custom rule file |
+| `-i` | Network interface |
+| `-l` | Log directory |
+| `--init-errors-fatal` | Fail on initialization errors |
+
+**Study recommendation:** Understand the flags and their purpose. Keep the complete commands in your notes rather than trying to memorize every path.
+
+---
+
+# 26. Skills Developed
+
+## Network security
+
+- Network intrusion detection.
+- Protocol-specific inspection.
+- Traffic monitoring.
+- Recognition of rule-matching events.
+
+## Suricata
+
+- Installation and configuration.
+- Custom signature creation.
+- Rule validation.
+- Signature loading.
+- Live traffic monitoring.
+- Alert verification.
+
+## Linux
+
+- File and directory management.
+- Working-directory awareness.
+- Environment variables.
+- Shell quoting.
+- Command-line troubleshooting.
+- Log inspection.
+
+## Security analysis
+
+- Alert interpretation.
+- Source and destination identification.
+- Matching rule IDs with detected events.
+- Understanding benign alerts.
+- Basic detection-rule testing.
+
+## JSON and logging
+
+- Reading structured alerts.
+- Filtering logs.
+- Understanding event metadata.
+- Introduction to automated log analysis.
+
+---
+
+# 27. Connection to Previous CyberLab Exercises
+
+This exercise combined concepts from every earlier lab.
+
+| Previous exercise | Connection to Exercise 05 |
+|---|---|
+| Exercise 01 — TCP & HTTP | Suricata inspected HTTP request traffic |
+| Exercise 02 — HTTPS & TLS | Reinforced the distinction between visible and encrypted application data |
+| Exercise 03 — DNS & ICMP | ICMP Echo Request knowledge was used in the first rule |
+| Exercise 04 — Nmap | The Python HTTP server was reused as a monitored service |
+| Exercise 05 — Suricata | Detection and alert generation were automated |
+
+## Most important progression
+
+Previously, I manually examined network packets to understand what they contained.
+
+In this exercise, I configured software to identify specified network events automatically.
+
+This demonstrated the difference between **packet analysis** and **automated network detection**.
+
+---
+
+# 28. Connection to CompTIA Security+
+
+The practical experience supports multiple security concepts relevant to Security+.
+
+| Practical activity | Security+ concept |
+|---|---|
+| Installing Suricata | Security monitoring tools |
+| IDS vs IPS comparison | Detection and prevention controls |
+| Custom rules | Signature-based detection |
+| ICMP alert | Network protocol monitoring |
+| HTTP alert | Application protocol monitoring |
+| GET vs POST test | Detection specificity |
+| fast.log analysis | Security event investigation |
+| eve.json analysis | Structured security logging |
+| Source/destination analysis | Alert triage |
+| Path troubleshooting | Security tool administration |
+| Benign alert interpretation | False positives and alert quality |
+
+The exercise provides foundational practical understanding but does not replace studying the official Security+ exam objectives.
+
+---
+
+# 29. Evidence and Portfolio Artifacts
+
+## Confirmed achievements
+
+- [x] Suricata installed.
+- [x] Custom ICMP rule created.
+- [x] ICMP rule validated.
+- [x] Live IDS monitoring started.
+- [x] ICMP alert generated.
+- [x] Source and destination addresses identified.
+- [x] Signature ID 1000001 confirmed.
+- [x] Custom HTTP rule created.
+- [x] Two rules successfully validated and loaded.
+- [x] HTTP GET alert generated.
+- [x] GET vs POST detection behavior tested.
+- [x] POST did not generate a new GET alert.
+- [x] Suricata operational logs investigated.
+- [x] JSON alert investigation performed.
+- [x] Rule-path and loading problems resolved.
+
+## Suggested evidence files
+
+```text
+CyberLab_V1_Exercise05/
+    |
+    +--- Exercise05_Report.md
+    |
+    +--- ping.rules
+    |
+    +--- evidence/
+    |      |
+    |      +--- ICMP_Alert.png
+    |      +--- HTTP_GET_Alert.png
+    |      +--- Rule_Validation.png
+    |      +--- Two_Rules_Loaded.png
+    |      +--- Suricata_Log_Inspection.png
+    |
+    +--- logs/
+           |
+           +--- fast.log
+           +--- eve.json
+```
+
+These are recommended portfolio files and names, not confirmation that the complete folder has already been created.
+
+Before publishing, inspect the logs for private network information or other sensitive metadata.
+
+---
+
+# 30. Quick Revision Questions
+
+Use these to reinforce your understanding.
+
+1. What is an intrusion detection system?
+2. How does IDS differ from IPS?
+3. Why was Suricata installed on Ubuntu rather than Parrot?
+4. Why does sensor placement matter?
+5. What is signature-based intrusion detection?
+6. What does the `alert` keyword mean?
+7. What does `itype:8` detect?
+8. What is a Suricata SID?
+9. What does the `-T` option do?
+10. Why must loaded signatures be verified?
+11. What does `Engine started` confirm?
+12. Why can an engine run with zero signatures?
+13. What is the difference between `fast.log` and `suricata.log`?
+14. Why is `eve.json` useful?
+15. What does `http.method` inspect?
+16. Why did GET trigger our HTTP rule?
+17. Why did POST not trigger the GET rule?
+18. Does a rule match automatically mean an intrusion occurred?
+19. What is alert triage?
+20. What is a false positive?
+21. What is a false negative?
+22. Why did incorrect Linux paths cause our setup to fail?
+23. How are `$HOME` and `$PWD` different?
+24. What is the difference between rule validation and live deployment?
+25. How can an analyst determine whether an IDS alert represents a real security concern?
+
+---
+
+# 31. Final Conclusion
+
+CyberLab V1 — Exercise 05 introduced practical network intrusion detection using Suricata.
+
+I installed Suricata on Ubuntu, configured a dedicated lab environment, and created an ICMP detection rule.
+
+I successfully generated ICMP traffic from Parrot OS and verified that Suricata recognized the matching packets and created an alert.
+
+After analyzing the initial alert, I created a second rule for HTTP GET requests.
+
+I validated both signatures, corrected rule-loading configuration problems, and successfully started live monitoring with two rules.
+
+The HTTP detection experiment confirmed that GET traffic triggered the corresponding alert.
+
+A further controlled experiment demonstrated that POST requests did not trigger the GET-specific signature.
+
+The exercise also provided practical experience in Linux file paths, Suricata initialization, log analysis and basic alert investigation.
+
+## Final learning outcome
+
+**I can now install and configure a basic Suricata network IDS, create and validate custom detection signatures, monitor live network traffic, generate controlled security alerts, investigate alert records, and troubleshoot common rule-loading problems.**
+
+### CyberLab V1 — Exercise 05: COMPLETED ✅
+
+### CyberLab V1 — Foundational Series: COMPLETED ✅
+
+**Guiding principle:** Observe the network, define a detection condition, validate the rule, generate controlled traffic, verify the alert and investigate its meaning.
+
+**Next learning direction:** More realistic intrusion detection, detection tuning, security log correlation, and introductory SIEM workflows.
