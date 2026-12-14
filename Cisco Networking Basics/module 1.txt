@@ -1,0 +1,100 @@
+# Cisco Networking Basics
+## Module 1 — Communications in a Connected World
+
+**Status:** ✅ Completed | Quiz passed
+
+### 1. Network Types
+
+A **computer network** connects devices so they can exchange data and share resources.
+
+| Network | Meaning |
+|---|---|
+| PAN | Personal Area Network — nearby personal devices |
+| LAN | Local Area Network — home, office or building |
+| WLAN | Wireless LAN — local network using Wi-Fi |
+| WAN | Wide Area Network — connects networks over large distances |
+| Internet | Global network connecting many networks |
+
+**IoT (Internet of Things):** Physical devices such as smart cameras, sensors and appliances that connect to networks.
+
+**Key point:** Networks enable communication and resource sharing between connected devices.
+
+### 2. Data Transmission
+
+Computers represent digital data using **bits (0 and 1)**.
+
+- **Bit:** Smallest unit of digital data.
+- **Byte:** 8 bits.
+- **Encoding:** Represents information such as text or images as digital data.
+- **Signal:** Carries encoded data across a transmission medium.
+
+**Three common transmission methods:**
+
+| Method | How data travels |
+|---|---|
+| Electrical | Electrical signals through copper cables |
+| Optical | Light signals through fiber-optic cables |
+| Wireless | Radio waves through the air |
+
+**Key point:** Data must be represented as signals that can travel through a network medium.
+
+### 3. Bandwidth and Throughput
+
+**Bandwidth:** The maximum theoretical data-carrying capacity of a connection.
+
+**Throughput:** The actual rate of successful data transfer.
+
+Example:
+
+A connection supports **100 Mbps**, but achieves **65 Mbps**.
+
+- Bandwidth = 100 Mbps
+- Throughput = 65 Mbps
+
+Actual performance can be affected by congestion, interference, protocol overhead and network equipment.
+
+**Latency:** The time delay involved in transmitting data across a network.
+
+**Bottleneck:** A slower component or connection that limits overall performance.
+
+### 4. Network Speed Units
+
+| Unit | Equivalent |
+|---|---|
+| 1 Kbps | 1,000 bits/second |
+| 1 Mbps | 1,000,000 bits/second |
+| 1 Gbps | 1,000,000,000 bits/second |
+| 1 Tbps | 1,000,000,000,000 bits/second |
+
+**Important:** `b` means bits; `B` means bytes.
+
+8 bits = 1 byte.
+
+Example: 80 Mbps = 10 MB/s before accounting for overhead.
+
+### 5. Cybersecurity Connections
+
+- **Wireshark:** Observes data transmitted as network packets.
+- **Nmap:** Discovers devices and services on networks.
+- **Suricata:** Monitors visible network traffic for detection conditions.
+- **Network performance:** Bandwidth, throughput and latency help identify connectivity problems.
+
+### Quick Revision
+
+**Network:** Connected devices exchanging data.
+
+**LAN vs WAN:** Local connectivity vs large geographic coverage.
+
+**Bit vs Byte:** 1 byte = 8 bits.
+
+**Transmission:** Electrical, optical or wireless signals.
+
+**Bandwidth:** Maximum capacity.
+
+**Throughput:** Actual transfer rate.
+
+**Latency:** Communication delay.
+
+**Bottleneck:** Limits overall performance.
+
+**Main takeaway:** Networks connect devices, transmit digital data through signals, and have performance characteristics measured using bandwidth, throughput and latency.
