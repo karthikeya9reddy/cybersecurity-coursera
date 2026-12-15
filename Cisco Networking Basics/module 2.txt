@@ -1,0 +1,77 @@
+# Module 2 — Network Components, Types & Connections
+**Status:** ✅ Completed | Quiz Passed
+
+## 1. Clients and Servers
+
+**Host:** Any end device participating in network communication.
+
+- **Client:** Requests services or information.
+- **Server:** Provides services or information.
+- **Client-server network:** Clients access services provided by servers.
+- **Peer-to-peer (P2P):** Devices can act as both clients and servers.
+
+**P2P advantages:** Simple setup, low cost, easy file sharing.
+
+**P2P disadvantages:** Limited scalability, weaker centralized management and potential security risks.
+
+**Example:** Parrot sends an HTTP request using `curl`; Ubuntu's Python server responds.
+
+## 2. Network Components
+
+Network infrastructure has three main components:
+
+| Component | Function |
+|---|---|
+| End devices | Send and receive data |
+| Intermediary devices | Connect devices and forward traffic |
+| Network media | Carry data between devices |
+
+**Common networking devices:**
+
+- **Switch:** Connects devices within a LAN.
+- **Router:** Connects different networks.
+- **Wireless Access Point:** Connects wireless devices to a network.
+- **Modem:** Enables communication over an ISP's access technology.
+
+**Network media:** Copper cables, fiber-optic cables and wireless signals.
+
+## 3. ISP Connectivity Options
+
+**ISP (Internet Service Provider):** Connects customers to the internet.
+
+| Connection | Technology |
+|---|---|
+| Fiber | Light transmitted through optical fiber |
+| Cable | Coaxial cable |
+| DSL | Telephone lines |
+| Cellular | Mobile networks |
+| Satellite | Communication satellites |
+| Dial-up | Traditional telephone modem |
+
+**Internet backbone:** High-capacity infrastructure connecting major networks and ISPs, primarily using fiber-optic links.
+
+**Home networking:** An integrated router can combine routing, Ethernet switching, wireless access and basic security features.
+
+## 4. Cybersecurity Connections
+
+- **Clients and servers:** Understand network communication and service exposure.
+- **Routers and switches:** Understand traffic paths.
+- **Network media:** Understand physical and wireless connectivity.
+- **P2P networks:** Consider decentralized management and security risks.
+- **ISPs:** Understand how local networks connect to the wider internet.
+
+### Quick Revision
+
+**Client = Requests**
+
+**Server = Provides**
+
+**Switch = Connects LAN devices**
+
+**Router = Connects networks**
+
+**ISP = Internet connectivity**
+
+**Network infrastructure = End devices + Intermediary devices + Media**
+
+**Main takeaway:** Network communication relies on hosts exchanging information through network infrastructure, with ISPs providing connectivity beyond local networks.
