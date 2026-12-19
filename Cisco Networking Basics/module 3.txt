@@ -1,0 +1,49 @@
+Cisco Networking Basics
+Module 3 — Wireless and Mobile Networks
+3.1 Wireless Networks
+Wireless networks transmit data using electromagnetic waves instead of physical cables.
+Technology	Purpose
+Cellular (4G/5G)	Mobile internet and voice communication
+Wi-Fi	Connects devices to local networks and the internet
+Bluetooth	Short-range communication between devices
+NFC	Very short-range communication, such as contactless payments
+GPS	Determines geographical location using satellite signals
+Cellular networks
+- Coverage areas are divided into cells.
+- Cell towers communicate with mobile devices.
+- 4G and 5G support high-speed mobile data.
+- A device can switch between cells while travelling.
+3.2 Mobile Device Connectivity
+Wi-Fi
+- Connects devices through a wireless access point.
+- SSID identifies a wireless network.
+- A hotspot provides wireless network access.
+- Wi-Fi helps reduce cellular data consumption.
+Bluetooth
+- Short-range, low-power communication.
+- Devices establish trusted connections through pairing.
+- Used for headphones, keyboards, speakers and smartwatches.
+NFC
+- Stands for Near Field Communication.
+- Operates within a few centimetres.
+- Used for contactless payments and information exchange.
+Wireless security
+- Use WPA2 or preferably WPA3 encryption.
+- Avoid connecting to unknown public Wi-Fi networks.
+- Use HTTPS to protect transmitted information.
+- Use a trusted VPN when appropriate.
+- Disable unused wireless connectivity.
+- Avoid accepting unknown Bluetooth pairing requests.
+Cybersecurity relevance
+Threat	Description
+Evil twin	Fake Wi-Fi access point impersonating a legitimate network
+Eavesdropping	Unauthorized interception of communications
+Rogue access point	Unauthorized wireless access point
+MITM	Attacker intercepting communication between devices
+Key revision points
+- Wi-Fi → Local network connectivity.
+- Cellular → Wide-area mobile connectivity.
+- Bluetooth → Short-range device connectivity.
+- NFC → Very close-range communication.
+- GPS → Location and navigation.
+- WPA2/WPA3 → Wireless network protection.
