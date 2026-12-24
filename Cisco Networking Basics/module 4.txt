@@ -1,0 +1,128 @@
+Cisco Networking Basics
+Module 4 — Build a Home Network
+1. Home Network Basics (4.1)
+A home network is a small LAN that connects devices for communication, resource sharing and internet access.
+
+Two main networks:
+- LAN: Private network connecting local devices.
+- WAN: External network connecting the router to the ISP.
+Integrated wireless router functions:
+Component	Function
+Router	Connects different networks
+Switch	Connects wired LAN devices
+Access Point (AP)	Connects wireless devices
+DHCP server	Automatically assigns IP configuration
+NAT	Translates private and public IP addresses
+Firewall	Filters network traffic
+Modem/ONT	Connects to the ISP; may be integrated or separate
+WAN port: Connects to the modem or ISP network.
+
+LAN ports: Connect local wired devices.
+2. Network Technologies in the Home (4.2)
+Wired technologies
+Cable	Characteristics
+UTP (Unshielded Twisted Pair)	Common Ethernet cable; uses RJ45 connectors
+Cat5e	Supports 1 Gbps up to 100 metres
+Coaxial	Shielded copper cable used for cable TV and internet
+Fiber optic	Transmits light; high bandwidth, long distance and immunity to electromagnetic interference
+Twisted wire pairs help reduce electromagnetic interference and crosstalk.
+Wireless technologies
+Wireless networks transmit data using radio waves.
+2.4 GHz	5 GHz
+Longer range	Shorter range
+Better wall penetration	Weaker wall penetration
+Generally lower speeds	Generally higher speeds
+More interference	Generally less interference
+Bluetooth and certain household appliances also operate around 2.4 GHz and can cause interference.
+
+Wired: Stable, reliable and generally lower latency.
+
+Wireless: Convenient, mobile and easier to deploy.
+3. Wireless Standards (4.3)
+- IEEE: Develops the 802.11 wireless networking standards.
+- Wi-Fi Alliance: Certifies interoperability between wireless products.
+Standard	Frequency	Maximum theoretical speed
+802.11a	5 GHz	54 Mbps
+802.11b	2.4 GHz	11 Mbps
+802.11g	2.4 GHz	54 Mbps
+802.11n (Wi-Fi 4)	2.4/5 GHz	600 Mbps
+802.11ac (Wi-Fi 5)	5 GHz	6.9 Gbps
+802.11ax (Wi-Fi 6)	2.4/5 GHz	9.6 Gbps
+Wireless configuration settings
+- SSID: Case-sensitive wireless network name, up to 32 bytes.
+- SSID broadcast: Advertises the network name.
+- Network mode: Determines supported wireless standards.
+- Mixed mode: Allows devices using different standards to connect.
+- Channel: Specific frequency range used for communication.
+- Authentication: Verifies permission to access a network.
+- Encryption: Protects data from unauthorized reading.
+- PSK: Pre-Shared Key used for Wi-Fi authentication.
+Channels 1, 6 and 11 are commonly used as non-overlapping channels in the 2.4 GHz band with 20 MHz channel width.
+Wireless security protocols
+Protocol	Security
+WEP	Obsolete and insecure
+WPA	Outdated
+WPA2-AES	Secure when properly configured
+WPA3	Preferred modern standard
+4. Set Up a Home Router (4.4)
+Initial configuration
+1. Connect the modem to the router's WAN port.
+2. Connect a computer to a LAN port.
+3. Obtain IP configuration through DHCP.
+4. Identify the default gateway address.
+5. Access the router GUI through a browser.
+6. Change default administrator credentials.
+7. Configure SSID, frequency, channel and security.
+8. Save settings and verify connectivity.
+Common gateway addresses: 192.168.0.1 and 192.168.1.1.
+Network design considerations
+- Number and types of connected devices.
+- Required wireless coverage and bandwidth.
+- Router placement and physical obstacles.
+- Wireless interference and channel selection.
+- Compatibility with client devices.
+- Guest network access and security requirements.
+5. Packet Tracer Activity (4.4.4)
+Configure a Wireless Router and Client
+Packet Tracer home network topology
+Part 1 — Physical connections
+- Splitter to modem and TV: Coaxial cable.
+- Modem to router internet port: Copper straight-through.
+- PCs to router Gigabit Ethernet LAN ports: Copper straight-through.
+- Laptop to router: Wireless connection.
+Part 2 — Router configuration
+- Office PC → Desktop → IP Configuration → DHCP.
+- Open router GUI at 192.168.0.1.
+- Change default administrator password.
+- Set maximum DHCP users to 10.
+- Enable 2.4 GHz wireless network.
+- Set SSID to MyHome.
+- Configure WPA2 Personal with a passphrase.
+- Save all settings.
+Part 3 — Verify connectivity
+- Laptop → Desktop → PC Wireless → Connect.
+- Select SSID and enter the passphrase.
+- Enable DHCP on the bedroom PC.
+- Verify assigned IP addresses.
+- Access skillsforall.srv from all computers.
+- Use Fast Forward Time to accelerate simulation events when required.
+Learning outcome: Physical cabling, router configuration, DHCP, wireless authentication and network connectivity testing.
+6. Home Network Security
+- Replace default administrator credentials.
+- Use strong, separate administration and Wi-Fi passwords.
+- Enable WPA3 or WPA2-AES.
+- Disable WPS and unnecessary remote administration.
+- Update router firmware regularly.
+- Isolate guests and untrusted IoT devices where possible.
+- Monitor connected devices.
+- Keep the firewall enabled.
+Hiding an SSID or filtering MAC addresses alone does not provide strong wireless security.
+7. Essential Terminology
+Term	Meaning
+DHCP pool	Range of IP addresses available for assignment
+DNS	Resolves domain names into IP addresses
+Default gateway	Forwards traffic outside the local network
+NIC	Network Interface Card
+ISP	Internet Service Provider
+WLAN	Wireless Local Area Network
+GUI	Graphical User Interface
