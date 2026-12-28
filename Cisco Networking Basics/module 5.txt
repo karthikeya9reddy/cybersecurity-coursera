@@ -1,0 +1,110 @@
+Module 5 — Communication Principles
+Cisco Networking Basics
+5.1 Communication Protocols
+Elements of communication:
+- Source — sends the message.
+- Destination — receives the message.
+- Channel — medium through which the message travels.
+Protocol: A set of rules governing communication between devices.
+Communication rules
+Rule	Purpose
+Encoding	Converts information into a transmittable format
+Formatting	Defines the structure of messages
+Encapsulation	Adds protocol control information
+Message size	Divides large messages into manageable pieces
+Timing	Controls when and how fast messages are sent
+Delivery	Determines intended recipients
+Message timing:
+- Access method — determines when a device can transmit.
+- Flow control — prevents overwhelming the receiver.
+- Response timeout — determines how long to wait for a response.
+Message delivery methods:
+- Unicast: One-to-one.
+- Multicast: One-to-selected-many.
+- Broadcast: One-to-all within a broadcast domain.
+5.2 Communication Standards
+Standards: Agreed technical specifications that ensure compatibility between devices from different manufacturers (interoperability).
+Organization	Responsibility
+IEEE	Ethernet and wireless standards
+IETF	Internet protocols and standards
+ISO	International standards and OSI model
+IANA	IP address and protocol number coordination
+ICANN	Internet names and identifiers
+ITU	Telecommunications standards
+Important standards:
+- IEEE 802.3 — Ethernet.
+- IEEE 802.11 — Wi-Fi.
+- RFC (Request for Comments) — documents describing Internet protocols, standards and technical practices.
+5.3 Network Communication Models
+Protocol suite: A collection of protocols that work together to enable communication (e.g., TCP/IP).
+
+Benefits of layered models:
+- Simplifies network communication.
+- Enables interoperability.
+- Allows independent development of layers.
+- Makes troubleshooting easier.
+OSI model (7 layers)
+Layer	Function
+7. Application	Network services for applications
+6. Presentation	Formatting, encryption and compression
+5. Session	Establishes, manages and terminates sessions
+4. Transport	End-to-end delivery, segmentation
+3. Network	IP addressing and routing
+2. Data Link	MAC addressing and frame delivery
+1. Physical	Transmission of bits through media
+Mnemonic: All People Seem To Need Data Processing.
+TCP/IP model (4 layers)
+TCP/IP layer	Corresponding OSI layers	Examples
+Application	7, 6, 5	HTTP, DNS, DHCP
+Transport	4	TCP, UDP
+Internet	3	IP, ICMP
+Network Access	2, 1	Ethernet, Wi-Fi
+OSI is a reference model, whereas TCP/IP represents the protocol architecture used by the Internet.
+Encapsulation and PDUs
+- Encapsulation: Adding protocol headers and, where applicable, trailers as data moves down the layers.
+- De-encapsulation: Processing and removing them at the receiving device.
+- PDU: Protocol Data Unit — the form of data at a particular layer.
+Application
+
+Data
+
+Transport
+
+Segment / Datagram
+
+Network
+
+Packet
+
+Data Link
+
+Frame
+
+Physical
+
+Bits
+
+Encapsulation moves downward; de-encapsulation moves upward.
+Network addressing
+Identifier	Layer	Purpose
+Port number	4	Identifies application/service
+IP address	3	Identifies logical endpoints
+MAC address	2	Local network delivery
+TCP: Connection-oriented, reliable, ordered delivery with acknowledgments and retransmission.
+
+UDP: Connectionless, lower overhead, no built-in delivery guarantee.
+Practical — Packet Tracer
+Use Simulation mode to observe network communication:
+- Send a ping between two configured PCs.
+- Use Capture/Forward to follow packets.
+- Inspect inbound/outbound PDU details and OSI layers.
+- Observe ARP resolving IPv4 addresses to MAC addresses.
+- Observe ICMP Echo Request and Echo Reply.
+This is supplementary practice; the exact official Module 5 activity has not been verified.
+Cybersecurity relevance
+- OSI model: Identifying the layer affected by an attack or network failure.
+- Encapsulation: Understanding packet structure during Wireshark analysis.
+- Protocols: Identifying normal and suspicious network traffic.
+- Addressing: Understanding IP spoofing, ARP spoofing and port-based filtering.
+- Standards: Ensuring secure and compatible network communication.
+Key concepts to master: Communication rules, delivery methods, standards organizations, OSI model, TCP/IP model, encapsulation and PDUs.
